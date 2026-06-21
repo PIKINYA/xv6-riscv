@@ -25,6 +25,8 @@
 #define BACKSPACE 0x100       // erase the last output character
 #define C(x)      ((x) - '@') // Control-x
 
+int raw_mode = 0;
+
 //
 // send one character to the uart, but don't use
 // interrupts or sleep(). safe to be called from
@@ -167,13 +169,15 @@ consoleintr(int c)
     if (c != 0 && cons.e - cons.r < INPUT_BUF_SIZE) {
       c = (c == '\r') ? '\n' : c;
 
-      // echo back to the user.
-      consputc(c);
+      // echo back to the user if raw mode disabled.
+      if (raw_mode == 0){
+        consputc(c);
+      }
 
       // store for consumption by consoleread().
       cons.buf[cons.e++ % INPUT_BUF_SIZE] = c;
 
-      if (c == '\n' || c == C('D') || cons.e - cons.r == INPUT_BUF_SIZE) {
+      if (c == '\n' || c == C('D') || cons.e - cons.r == INPUT_BUF_SIZE || raw_mode == 1) {
         // wake up consoleread() if a whole line (or end-of-file)
         // has arrived.
         cons.w = cons.e;
@@ -197,4 +201,35 @@ consoleinit(void)
   // to consoleread and consolewrite.
   devsw[CONSOLE].read = consoleread;
   devsw[CONSOLE].write = consolewrite;
+}
+
+int
+consolegetch(void)
+{
+  int c;
+
+  acquire(&cons.lock);
+
+  if (cons.r == cons.w) {
+    release(&cons.lock);
+    return -1;
+  }
+
+  c = cons.buf[cons.r++ % INPUT_BUF_SIZE];
+  cons.e = cons.w;
+
+  release(&cons.lock);
+  return c;
+}
+
+void
+set_console_raw(int mode)
+{
+  acquire(&cons.lock);
+  raw_mode = mode;
+  
+  if (mode == 0)
+    cons.r = cons.w = cons.e;
+  
+  release(&cons.lock);
 }

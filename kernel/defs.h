@@ -22,6 +22,8 @@ void            bunpin(struct buf*);
 void            consoleinit(void);
 void            consoleintr(int);
 void            consputc(int);
+int             consolegetch(void);
+void            set_console_raw(int);
 
 // exec.c
 int             kexec(char*, char**);

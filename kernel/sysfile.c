@@ -504,3 +504,18 @@ sys_pipe(void)
   }
   return 0;
 }
+
+uint64
+sys_getch(void)
+{
+  return consolegetch();
+}
+
+uint64
+sys_setraw(void)
+{
+  int mode;
+  argint(0, &mode);
+  set_console_raw(mode);
+  return 0;
+}
